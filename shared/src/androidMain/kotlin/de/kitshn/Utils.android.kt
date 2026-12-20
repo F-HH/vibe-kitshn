@@ -7,8 +7,8 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
+import android.view.View
 import android.view.Window
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.Composable
@@ -28,9 +28,9 @@ import org.jetbrains.compose.resources.getString
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-private val keepScreenOnResource = ReferenceCountedResource<Window>(
-    onFirstAcquire = { it.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) },
-    onLastRelease = { it.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+private val keepScreenOnResource = ReferenceCountedResource<View>(
+    onFirstAcquire = { it.keepScreenOn = true },
+    onLastRelease = { it.keepScreenOn = false }
 )
 
 tailrec fun Context.getActivityWindow(): Window? =
@@ -60,14 +60,14 @@ actual fun BackHandler(enabled: Boolean, handler: () -> Unit) {
 
 @Composable
 actual fun KeepScreenOn() {
-    val context = LocalContext.current
+    // The Compose view belongs to the window showing the content, including dialogs.
+    val view = LocalView.current
 
-    DisposableEffect(context) {
-        val window = context.getActivityWindow()
-        if(window != null) keepScreenOnResource.acquire(window)
+    DisposableEffect(view) {
+        keepScreenOnResource.acquire(view)
 
         onDispose {
-            if(window != null) keepScreenOnResource.release(window)
+            keepScreenOnResource.release(view)
         }
     }
 }
